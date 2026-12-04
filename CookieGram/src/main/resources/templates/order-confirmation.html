@@ -37,6 +37,8 @@
                 <p><strong>Items:</strong> <span th:text="${orderItems}">items</span></p>
                 <p><strong>Total:</strong>
                    <span th:text="'$' + ${#numbers.formatDecimal(orderTotal, 1, 2)}">$0.00</span></p>
+                <p th:if="${deliveryDate}"><strong>Pickup date:</strong>
+                   <span th:text="${deliveryDate}">Friday, December 4</span></p>
             </div>
 
             <p><a th:href="@{/products}">Order more cookies</a></p>

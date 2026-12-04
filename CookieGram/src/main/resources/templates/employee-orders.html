@@ -68,7 +68,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 1150px;
+            min-width: 1400px;
         }
 
         th, td {
@@ -98,6 +98,36 @@
             padding: 6px 10px;
             border-radius: 6px;
             font-size: 13px;
+        }
+
+        /* Delivery or pickup badge */
+
+        .fulfillment {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .fulfillment.delivery {
+            background: #fff7e6;
+            color: #b45309;
+            border: 1px solid #d97706;
+        }
+
+        .fulfillment.pickup {
+            background: #f3eee9;
+            color: #5f4b3f;
+            border: 1px solid #d8c3b0;
+        }
+
+        .tracking-number {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: #746258;
         }
 
         .status-select {
@@ -219,6 +249,8 @@
                         <th>Customer</th>
                         <th>Email</th>
                         <th>Order Type</th>
+                        <th>Fulfillment</th>
+                        <th>Date</th>
                         <th>Cookies Ordered</th>
                         <th>Delivery Address</th>
                         <th>Total</th>
@@ -244,6 +276,32 @@
                                   th:text="${order.type}">
                                 Customer
                             </span>
+                        </td>
+
+                        <!-- Delivery or pickup (with tracking number for delivery) -->
+                        <td>
+
+                            <span th:if="${order.fulfillment == 'Delivery'}"
+                                  class="fulfillment delivery">
+                                🚗 Delivery
+                            </span>
+
+                            <span th:unless="${order.fulfillment == 'Delivery'}"
+                                  class="fulfillment pickup">
+                                🏪 Pickup
+                            </span>
+
+                            <span th:if="${order.trackingNumber}"
+                                  class="tracking-number"
+                                  th:text="'Tracking: ' + ${order.trackingNumber}">
+                                Tracking: DD-0000
+                            </span>
+
+                        </td>
+
+                        <!-- Delivery or pickup date -->
+                        <td th:text="${order.deliveryDate}">
+                            Friday, December 4
                         </td>
 
                         <td th:text="${order.items}">
@@ -330,5 +388,3 @@
 
 </body>
 </html>
-
-

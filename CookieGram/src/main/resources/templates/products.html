@@ -231,6 +231,39 @@
             background: #69330d;
         }
 
+        /* Allergen and ingredient info */
+
+        .allergen-box {
+            margin-bottom: 12px;
+            padding: 10px 12px;
+            border-left: 4px solid #d97706;
+            border-radius: 6px;
+            background: #fff7e6;
+        }
+
+        .product-info .allergen-box p {
+            flex: none;
+            margin: 0 0 4px;
+            color: #493024;
+            font-size: 13px;
+        }
+
+        .product-info .allergen-box .may-contain {
+            color: #746258;
+        }
+
+        .ingredients {
+            margin-bottom: 14px;
+            color: #746258;
+            font-size: 13px;
+        }
+
+        .ingredients summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: #8b4513;
+        }
+
         /* Small screens */
 
         @media (max-width: 700px) {
@@ -315,6 +348,31 @@
                     <h3 th:text="${product.name}">Cookie</h3>
 
                     <p th:text="${product.description}">Description</p>
+
+                    <!-- Allergen information (always visible) -->
+                    <div class="allergen-box">
+
+                        <p th:if="${!#strings.isEmpty(product.allergens)}">
+                            <strong>Contains:</strong>
+                            <span th:text="${product.allergens}">Milk, Eggs</span>
+                        </p>
+
+                        <p th:if="${#strings.isEmpty(product.allergens)}">
+                            <strong>No priority allergens</strong>
+                        </p>
+
+                        <p class="may-contain" th:if="${!#strings.isEmpty(product.mayContain)}">
+                            <strong>May contain:</strong>
+                            <span th:text="${product.mayContain}">Peanuts</span>
+                        </p>
+
+                    </div>
+
+                    <!-- Ingredients (click to open) -->
+                    <details class="ingredients">
+                        <summary>Ingredients</summary>
+                        <span th:text="${product.ingredients}">Ingredient list</span>
+                    </details>
 
                     <div class="price"
                          th:text="'$' + ${#numbers.formatDecimal(product.price, 1, 2)}">

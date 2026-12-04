@@ -60,7 +60,8 @@
         }
 
         input,
-        textarea {
+        textarea,
+        select {
             width: 100%;
             box-sizing: border-box;
             padding: 10px;
@@ -118,6 +119,37 @@
             border-top: 1px solid #ded2c5;
             padding-top: 10px;
             font-weight: bold;
+        }
+
+        /* Delivery or pickup choice */
+
+        .fulfillment-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .fulfillment-options .option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .fulfillment-options input {
+            width: auto;
+            margin: 0;
+        }
+
+        /* Delivery date */
+
+        .date-hint {
+            margin: 6px 0 0;
+            font-size: 13px;
+            color: #746258;
         }
 
         a {
@@ -212,6 +244,44 @@
                 required
             >
 
+            <!-- Delivery or pickup -->
+            <label>How would you like to get your order?</label>
+
+            <div class="fulfillment-options">
+
+                <label class="option">
+                    <input type="radio" name="fulfillment" value="delivery" checked>
+                    🚗 Delivery (by our delivery partner)
+                </label>
+
+                <label class="option">
+                    <input type="radio" name="fulfillment" value="pickup">
+                    🏪 Pickup at the store
+                </label>
+
+            </div>
+
+            <!-- Delivery date: only dates the bakery can deliver on are listed -->
+            <label for="deliveryDate">Delivery or Pickup Date</label>
+
+            <select id="deliveryDate" name="deliveryDate" required>
+
+                <option value="" disabled selected>Choose a date</option>
+
+                <option th:each="d : ${availableDates}"
+                        th:value="${d.value}"
+                        th:text="${d.label}">
+                    Friday, December 4
+                </option>
+
+            </select>
+
+            <p class="date-hint">
+                Orders placed before 6 p.m. can be delivered the same day.
+                Orders placed after 6 p.m. can get next-day delivery.
+                Open every day, including holidays.
+            </p>
+
             <label for="address">Delivery Address</label>
 
             <textarea
@@ -252,5 +322,3 @@
 
 </body>
 </html>
-
-

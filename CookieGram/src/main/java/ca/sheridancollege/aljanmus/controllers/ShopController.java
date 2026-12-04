@@ -2,11 +2,14 @@ package ca.sheridancollege.aljanmus.controllers;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
@@ -40,9 +43,17 @@ public class ShopController {
 
     private final ProductCatalog productCatalog;
 
-    public ShopController(Cart cart, ProductCatalog productCatalog) {
+    // Checks which delivery dates the bakery can deliver on
+    private final DeliveryDateService deliveryDateService;
+
+    public ShopController(
+            Cart cart,
+            ProductCatalog productCatalog,
+            DeliveryDateService deliveryDateService) {
+
         this.cart = cart;
         this.productCatalog = productCatalog;
+        this.deliveryDateService = deliveryDateService;
     }
 
     // Product list page (open to everyone)
@@ -146,7 +157,15 @@ public class ShopController {
         return "redirect:/cart";
     }
 
-    // Checkout page for logged-in customers
+    /**
+     * Shows the checkout page for a logged-in customer, including the
+     * list of dates the bakery can deliver on.
+     *
+     * @param model              used to send the cart, total and available dates to the page
+     * @param principal          the logged-in customer
+     * @param redirectAttributes used to show an error if the cart is empty
+     * @return the payment template, or a redirect to the cart if it is empty
+     */
     @GetMapping("/customer/payment")
     public String customerCheckout(
             Model model,
@@ -159,6 +178,8 @@ public class ShopController {
 
         addCartDetails(model);
 
+        model.addAttribute("availableDates", deliveryDateService.getAvailableDates());
+
         String username = principal.getName();
 
         model.addAttribute(
@@ -167,18 +188,38 @@ public class ShopController {
         return "payment";
     }
 
-    // Place an order as a logged-in customer
+    /**
+     * Places an order for a logged-in customer.
+     * <p>
+     * If the customer chooses delivery, the order is sent to the
+     * third-party delivery page; otherwise the normal order
+     * confirmation page is shown.
+     *
+     * @param name                the customer's full name
+     * @param email               the customer's email address
+     * @param address             the delivery address
+     * @param specialInstructions optional notes for the bakery
+     * @param fulfillment         {@code "delivery"} or {@code "pickup"}
+     *                            (defaults to pickup if not sent)
+     * @param deliveryDate        the date chosen by the customer (yyyy-MM-dd)
+     * @param redirectAttributes  used to pass order details to the next page
+     * @return a redirect to the delivery page, the confirmation page,
+     *         or back to the form if there is an error
+     */
     @PostMapping("/customer/payment")
     public String placeCustomerOrder(
             @RequestParam String name,
             @RequestParam String email,
             @RequestParam String address,
             @RequestParam(defaultValue = "") String specialInstructions,
+            @RequestParam(defaultValue = "pickup") String fulfillment,
+            @RequestParam(defaultValue = "") String deliveryDate,
             RedirectAttributes redirectAttributes) {
 
         return placeOrder(
-            name, email, address, specialInstructions, "Customer",
-            "/customer/payment", "/customer/confirmation",
+            name, email, address, specialInstructions, fulfillment, deliveryDate,
+            "Customer",
+            "/customer/payment", "/customer/confirmation", "/customer/delivery",
             redirectAttributes
         );
     }
@@ -189,7 +230,30 @@ public class ShopController {
         return "order-confirmation";
     }
 
-    // Checkout page for guests
+    /**
+     * Shows the delivery status page after a logged-in customer
+     * places a delivery order.
+     * <p>
+     * This is a placeholder page until CookieGram is connected to a
+     * real delivery service (such as DoorDash Drive or Uber Direct).
+     *
+     * @return the name of the delivery status template
+     */
+    @GetMapping("/customer/delivery")
+    public String customerDelivery() {
+        return "delivery-status";
+    }
+
+    /**
+     * Shows the guest checkout page, so visitors can buy cookies
+     * without creating an account. Includes the list of dates the
+     * bakery can deliver on.
+     *
+     * @param model              used to send the cart, total and available dates to the page
+     * @param redirectAttributes used to show an error if the cart is empty
+     * @return the guest checkout template, or a redirect to the cart
+     *         if the cart is empty
+     */
     @GetMapping("/guest/checkout")
     public String guestCheckout(
             Model model,
@@ -201,29 +265,70 @@ public class ShopController {
 
         addCartDetails(model);
 
+        model.addAttribute("availableDates", deliveryDateService.getAvailableDates());
+
         return "guest-checkout";
     }
 
-    // Place an order as a guest
+    /**
+     * Places an order for a guest (a visitor without an account).
+     * <p>
+     * If the guest chooses delivery, the order is sent to the
+     * third-party delivery page; otherwise the normal order
+     * confirmation page is shown.
+     *
+     * @param name                the guest's full name
+     * @param email               the guest's email address
+     * @param address             the delivery address
+     * @param specialInstructions optional notes for the bakery
+     * @param fulfillment         {@code "delivery"} or {@code "pickup"}
+     *                            (defaults to pickup if not sent)
+     * @param deliveryDate        the date chosen by the guest (yyyy-MM-dd)
+     * @param redirectAttributes  used to pass order details to the next page
+     * @return a redirect to the delivery page, the confirmation page,
+     *         or back to the form if there is an error
+     */
     @PostMapping("/guest/checkout")
     public String placeGuestOrder(
             @RequestParam String name,
             @RequestParam String email,
             @RequestParam String address,
             @RequestParam(defaultValue = "") String specialInstructions,
+            @RequestParam(defaultValue = "pickup") String fulfillment,
+            @RequestParam(defaultValue = "") String deliveryDate,
             RedirectAttributes redirectAttributes) {
 
         return placeOrder(
-            name, email, address, specialInstructions, "Guest",
-            "/guest/checkout", "/guest/confirmation",
+            name, email, address, specialInstructions, fulfillment, deliveryDate,
+            "Guest",
+            "/guest/checkout", "/guest/confirmation", "/guest/delivery",
             redirectAttributes
         );
     }
 
-    // Order confirmation for guests
+    /**
+     * Shows the order confirmation page after a guest places a
+     * pickup order.
+     *
+     * @return the name of the order confirmation template
+     */
     @GetMapping("/guest/confirmation")
     public String guestConfirmation() {
         return "order-confirmation";
+    }
+
+    /**
+     * Shows the delivery status page after a guest places a
+     * delivery order.
+     * <p>
+     * This is a placeholder page until CookieGram is connected to a
+     * real delivery service (such as DoorDash Drive or Uber Direct).
+     *
+     * @return the name of the delivery status template
+     */
+    @GetMapping("/guest/delivery")
+    public String guestDelivery() {
+        return "delivery-status";
     }
 
     // View all customer and guest orders (Baker dashboard)
@@ -269,18 +374,40 @@ public class ShopController {
         return "redirect:/employee/orders";
     }
 
-    /*
-     * Shared order logic for customers and guests:
-     * check the form, save the order, empty the cart.
+    /**
+     * Shared order logic for customers and guests.
+     * <p>
+     * Checks the form and the chosen delivery date, saves the order,
+     * and empties the cart. Delivery orders get a tracking number and
+     * are sent to the delivery page; pickup orders go to the
+     * confirmation page.
+     *
+     * @param name                the customer's full name
+     * @param email               the customer's email address
+     * @param address             the delivery address
+     * @param specialInstructions optional notes for the bakery
+     * @param fulfillment         {@code "delivery"} or {@code "pickup"}
+     * @param deliveryDate        the date chosen by the customer (yyyy-MM-dd)
+     * @param orderType           {@code "Customer"} or {@code "Guest"}
+     * @param formUrl             where to go back to if the form has errors
+     * @param confirmationUrl     where to go after a pickup order
+     * @param deliveryUrl         where to go after a delivery order
+     * @param redirectAttributes  used to pass messages and order details
+     *                            to the next page
+     * @return a redirect to the delivery page, the confirmation page,
+     *         the form (if there is an error), or the cart (if it is empty)
      */
     private String placeOrder(
             String name,
             String email,
             String address,
             String specialInstructions,
+            String fulfillment,
+            String deliveryDate,
             String orderType,
             String formUrl,
             String confirmationUrl,
+            String deliveryUrl,
             RedirectAttributes redirectAttributes) {
 
         // The cart may be empty if the form was submitted twice
@@ -292,6 +419,9 @@ public class ShopController {
         email = email.trim().toLowerCase(Locale.ROOT);
         address = address.trim();
         specialInstructions = specialInstructions.trim();
+
+        // Only "delivery" counts as delivery; anything else is pickup
+        boolean isDelivery = "delivery".equals(fulfillment);
 
         // Check required fields and email format
         if (name.isBlank()
@@ -321,6 +451,27 @@ public class ShopController {
             return "redirect:" + formUrl;
         }
 
+        // Check the delivery date against the bakery's rules
+        LocalDate chosenDate;
+
+        try {
+            chosenDate = LocalDate.parse(deliveryDate);
+        } catch (DateTimeParseException e) {
+            chosenDate = null;
+        }
+
+        String dateError = deliveryDateService.checkDate(chosenDate);
+
+        if (dateError != null) {
+
+            redirectAttributes.addFlashAttribute("error", dateError);
+
+            return "redirect:" + formUrl;
+        }
+
+        // Example: "Friday, December 4"
+        String dateLabel = deliveryDateService.format(chosenDate);
+
         List<CartItem> items = getCartItems();
 
         BigDecimal total = getTotal(items);
@@ -342,6 +493,19 @@ public class ShopController {
         order.put("total", total);
         order.put("status", "Pending");
         order.put("specialInstructions", specialInstructions);
+        order.put("fulfillment", isDelivery ? "Delivery" : "Pickup");
+        order.put("deliveryDate", dateLabel);
+
+        // Delivery orders get a tracking number (placeholder for now)
+        String trackingNumber = null;
+
+        if (isDelivery) {
+
+            trackingNumber = "DD-"
+                + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+
+            order.put("trackingNumber", trackingNumber);
+        }
 
         orders.add(order);
 
@@ -350,6 +514,16 @@ public class ShopController {
         redirectAttributes.addFlashAttribute("name", name);
         redirectAttributes.addFlashAttribute("orderItems", itemSummary);
         redirectAttributes.addFlashAttribute("orderTotal", total);
+        redirectAttributes.addFlashAttribute("deliveryDate", dateLabel);
+
+        // Delivery orders go to the delivery page
+        if (isDelivery) {
+
+            redirectAttributes.addFlashAttribute("address", address);
+            redirectAttributes.addFlashAttribute("trackingNumber", trackingNumber);
+
+            return "redirect:" + deliveryUrl;
+        }
 
         return "redirect:" + confirmationUrl;
     }
@@ -406,7 +580,7 @@ public class ShopController {
                 .findFirst()
                 .orElse(null);
     }
-    
+
 
     // View the details of one customer order
     @GetMapping("/employee/orders/details")
@@ -429,6 +603,3 @@ public class ShopController {
     }
 
 }
-
-
-

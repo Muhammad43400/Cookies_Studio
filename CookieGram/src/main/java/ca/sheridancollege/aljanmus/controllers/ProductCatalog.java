@@ -6,6 +6,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.stereotype.Component;
 
+/**
+ * Holds the list of cookies CookieGram sells, with their
+ * prices, images, ingredients and allergen information.
+ */
 @Component
 public class ProductCatalog {
 
@@ -14,9 +18,12 @@ public class ProductCatalog {
     private static final String CHOCOLATE = "Chocolate";
     private static final String DIETARY = "Dietary";
 
+    // All cookies are baked in the same kitchen
+    private static final String SHARED_KITCHEN = "Peanuts, Tree nuts";
+
     /*
      * The cookies we sell, grouped by base.
-     * Images are in src/main/resources/static/images
+     * Image files are in src/main/resources/static/images/
      */
     private final List<Product> products = new CopyOnWriteArrayList<>(List.of(
 
@@ -26,7 +33,12 @@ public class ProductCatalog {
             "Chocolate Chip",
             "Our classic soft cookie loaded with chocolate chips.",
             new BigDecimal("2.50"),
-            "chocolate.jpeg"
+            "chocolate.jpeg",
+            "Wheat flour, butter, brown sugar, sugar, eggs, chocolate chips "
+                + "(sugar, cocoa mass, cocoa butter, soy lecithin), vanilla, "
+                + "baking soda, salt.",
+            "Wheat, Milk, Eggs, Soy",
+            SHARED_KITCHEN
         ),
 
         new Product(
@@ -34,7 +46,10 @@ public class ProductCatalog {
             "Sugar Cookie",
             "Soft and buttery, finished with a light sugar sparkle.",
             new BigDecimal("2.25"),
-            "Sugar Cookie.jpeg"
+            "Sugar Cookie.jpeg",
+            "Wheat flour, butter, sugar, eggs, vanilla, baking powder, salt.",
+            "Wheat, Milk, Eggs",
+            SHARED_KITCHEN
         ),
 
         new Product(
@@ -42,7 +57,11 @@ public class ProductCatalog {
             "Oatmeal",
             "Chewy oats with brown sugar and a hint of cinnamon.",
             new BigDecimal("2.50"),
-            "Oatmeal.jpeg"
+            "Oatmeal.jpeg",
+            "Rolled oats, wheat flour, butter, brown sugar, eggs, cinnamon, "
+                + "baking soda, salt.",
+            "Wheat, Milk, Eggs",
+            SHARED_KITCHEN
         ),
 
         new Product(
@@ -50,7 +69,11 @@ public class ProductCatalog {
             "Peanut Butter",
             "Rich peanut butter cookie with the classic fork-press top.",
             new BigDecimal("2.75"),
-            "Peanut Butter.jpeg"
+            "Peanut Butter.jpeg",
+            "Peanut butter (peanuts, salt), wheat flour, butter, sugar, "
+                + "brown sugar, eggs, baking soda.",
+            "Peanuts, Wheat, Milk, Eggs",
+            "Tree nuts"
         ),
 
         // Chocolate base
@@ -59,7 +82,12 @@ public class ProductCatalog {
             "Double Chocolate",
             "Rich chocolate dough with dark chocolate chunks.",
             new BigDecimal("3.00"),
-            "Double Chocolate.jpeg"
+            "Double Chocolate.jpeg",
+            "Wheat flour, butter, sugar, cocoa powder, eggs, dark chocolate "
+                + "chunks (cocoa mass, sugar, soy lecithin), vanilla, "
+                + "baking soda, salt.",
+            "Wheat, Milk, Eggs, Soy",
+            SHARED_KITCHEN
         ),
 
         new Product(
@@ -67,7 +95,11 @@ public class ProductCatalog {
             "Brownie",
             "Crackly on top and fudgy inside, like a brownie in cookie form.",
             new BigDecimal("3.25"),
-            "Brownie.jpeg"
+            "Brownie.jpeg",
+            "Dark chocolate (cocoa mass, sugar, soy lecithin), sugar, butter, "
+                + "eggs, wheat flour, cocoa powder, vanilla, salt.",
+            "Wheat, Milk, Eggs, Soy",
+            SHARED_KITCHEN
         ),
 
         new Product(
@@ -75,7 +107,12 @@ public class ProductCatalog {
             "Fudge",
             "Soft chocolate cookie with a gooey fudge centre.",
             new BigDecimal("3.25"),
-            "Fudge.jpeg"
+            "Fudge.jpeg",
+            "Wheat flour, butter, sugar, cocoa powder, eggs, fudge filling "
+                + "(sweetened condensed milk, chocolate, soy lecithin), "
+                + "vanilla, baking soda, salt.",
+            "Wheat, Milk, Eggs, Soy",
+            SHARED_KITCHEN
         ),
 
         new Product(
@@ -83,7 +120,12 @@ public class ProductCatalog {
             "Salted Caramel Chocolate",
             "Chocolate cookie with caramel pieces and a pinch of sea salt.",
             new BigDecimal("3.50"),
-            "Salted Caramel Chocolate.jpeg"
+            "Salted Caramel Chocolate.jpeg",
+            "Wheat flour, butter, sugar, cocoa powder, eggs, caramel pieces "
+                + "(sugar, cream, butter), chocolate chips (soy lecithin), "
+                + "sea salt, baking soda.",
+            "Wheat, Milk, Eggs, Soy",
+            SHARED_KITCHEN
         ),
 
         // Dietary base
@@ -92,7 +134,13 @@ public class ProductCatalog {
             "Vegan Chocolate Chip",
             "Our chocolate chip cookie made with no eggs or dairy.",
             new BigDecimal("3.25"),
-            "Vegan Chocolate Chip.jpeg"
+            "Vegan Chocolate Chip.jpeg",
+            "Wheat flour, plant-based butter (palm and canola oil), brown sugar, "
+                + "sugar, ground flaxseed, dairy-free chocolate chips "
+                + "(sugar, cocoa mass, cocoa butter, soy lecithin), vanilla, "
+                + "baking soda, salt.",
+            "Wheat, Soy",
+            "Milk, Eggs, Peanuts, Tree nuts"
         ),
 
         new Product(
@@ -100,7 +148,12 @@ public class ProductCatalog {
             "Vegan Double Chocolate",
             "Rich double chocolate cookie made with no eggs or dairy.",
             new BigDecimal("3.50"),
-            "Vegan Double Chocolate.jpeg"
+            "Vegan Double Chocolate.jpeg",
+            "Wheat flour, plant-based butter (palm and canola oil), sugar, "
+                + "cocoa powder, ground flaxseed, dairy-free chocolate chunks "
+                + "(cocoa mass, sugar, soy lecithin), vanilla, baking soda, salt.",
+            "Wheat, Soy",
+            "Milk, Eggs, Peanuts, Tree nuts"
         ),
 
         new Product(
@@ -108,7 +161,13 @@ public class ProductCatalog {
             "Gluten-Free Chocolate Chip",
             "Our chocolate chip cookie made with a gluten-free flour blend.",
             new BigDecimal("3.50"),
-            "Gluten-Free Chocolate Chip.jpeg"
+            "Gluten-Free Chocolate Chip.jpeg",
+            "Gluten-free flour blend (rice flour, tapioca starch, potato starch, "
+                + "xanthan gum), butter, brown sugar, sugar, eggs, chocolate chips "
+                + "(sugar, cocoa mass, cocoa butter, soy lecithin), vanilla, "
+                + "baking soda, salt.",
+            "Milk, Eggs, Soy",
+            "Wheat, Peanuts, Tree nuts"
         ),
 
         new Product(
@@ -116,22 +175,33 @@ public class ProductCatalog {
             "Dairy-Free Oatmeal",
             "Chewy oatmeal cookie made without milk or butter.",
             new BigDecimal("3.25"),
-            "Dairy-Free Oatmeal.jpeg"
+            "Dairy-Free Oatmeal.jpeg",
+            "Rolled oats, wheat flour, vegetable oil, brown sugar, eggs, "
+                + "cinnamon, baking soda, salt.",
+            "Wheat, Eggs",
+            "Milk, Peanuts, Tree nuts"
         )
     ));
 
+    /**
+     * @return a read-only copy of all products
+     */
     public List<Product> getProducts() {
         return List.copyOf(products);
     }
 
+    /**
+     * Changes the price of one product. Ingredients and allergens are kept.
+     *
+     * @param productId the product to update
+     * @param price     the new price
+     * @return true if the product was found and updated
+     */
     public synchronized boolean updatePrice(String productId, BigDecimal price) {
         for (int index = 0; index < products.size(); index++) {
             Product product = products.get(index);
             if (product.getId().equals(productId)) {
-                products.set(index, new Product(
-                    product.getId(), product.getCategory(), product.getName(),
-                    product.getDescription(), price, product.getImage()
-                ));
+                products.set(index, product.withPrice(price));
                 return true;
             }
         }
