@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CookieGram | My Orders</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff5e9;
+            color: #493024;
+        }
+
+        header {
+            background: #8b4513;
+            color: white;
+            padding: 24px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        main {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 24px;
+        }
+
+        h2 {
+            color: #8b4513;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #8b4513;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .order-card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(73, 48, 36, 0.10);
+        }
+
+        .order-card p {
+            line-height: 1.6;
+        }
+
+        .status {
+            font-weight: bold;
+            color: #8b4513;
+        }
+
+        .cancel-button {
+            background: #a83232;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .cancel-button:hover {
+            background: #802323;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: #f5e5d5;
+        }
+
+        .empty-message {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            color: #746258;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>CookieGram</h1>
+    <a th:href="@{/customer}"
+       style="color:white; font-weight:bold; text-decoration:none;">
+        Customer Dashboard
+    </a>
+</header>
+
+<main>
+
+    <h2>My Orders</h2>
+
+    <a th:href="@{/customer}" class="back-button">
+        ← Back to Dashboard
+    </a>
+
+    <div class="message"
+         th:if="${success}"
+         th:text="${success}">
+    </div>
+
+    <div class="message"
+         th:if="${error}"
+         th:text="${error}">
+    </div>
+
+    <div th:if="${#lists.isEmpty(orders)}"
+         class="empty-message">
+        <p>You have not placed any orders yet.</p>
+        <a th:href="@{/products}">Start shopping</a>
+    </div>
+
+    <div th:each="order : ${orders}" class="order-card">
+
+        <h3>Order Details</h3>
+
+        <p>
+            <strong>Items:</strong>
+            <span th:text="${order.items}"></span>
+        </p>
+
+        <p>
+            <strong>Total:</strong>
+            $<span th:text="${order.total}"></span>
+        </p>
+
+        <p>
+            <strong>Fulfillment:</strong>
+            <span th:text="${order.fulfillment}"></span>
+        </p>
+
+        <p>
+            <strong>Order Date:</strong>
+            <span th:text="${order.deliveryDate}"></span>
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            <span class="status" th:text="${order.status}"></span>
+        </p>
+
+        <p>
+            <strong>Special Instructions:</strong>
+            <span th:text="${order.specialInstructions != null
+                and !#strings.isEmpty(order.specialInstructions)
+                ? order.specialInstructions
+                : 'No special instructions provided.'}">
+            </span>
+        </p>
+
+        <form th:if="${order.status != 'Completed'
+                      and order.status != 'Cancelled'}"
+              th:action="@{/customer/orders/cancel}"
+              method="post"
+              onsubmit="return confirm('Are you sure you want to cancel this order?');">
+
+            <input type="hidden"
+                   name="orderIndex"
+                   th:value="${order.orderIndex}">
+
+            <button type="submit" class="cancel-button">
+                Cancel Order
+            </button>
+        </form>
+
+        <p th:if="${order.status == 'Cancelled'}">
+            This order has been cancelled.
+        </p>
+
+    </div>
+
+</main>
+
+<footer>
+    &copy; 2026 CookieGram
+</footer>
+
+</body>
+</html>
+
+

@@ -1,30 +1,152 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CookieGram | Delivery</title>
+
     <style>
-        body { margin: 0; font-family: Arial, sans-serif; background: #fff5e9; color: #493024; }
-        header { background: #8b4513; color: white; padding: 24px 7%; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { margin: 0; }
-        header a { background: white; color: #8b4513; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: bold; }
-        main { max-width: 600px; margin: 40px auto; padding: 0 24px; text-align: center; }
-        h2 { color: #8b4513; }
-        .box { background: white; padding: 32px 24px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
-        .summary { background: #f8f5f0; padding: 16px; border-radius: 8px; margin: 20px 0; text-align: left; }
-        .summary p { margin: 6px 0; }
-        .partner { display: inline-block; margin: 8px 0 4px; padding: 6px 14px; border-radius: 999px; background: #fff7e6; border: 1px solid #d97706; font-weight: bold; }
-        .steps { list-style: none; padding: 0; margin: 24px 0; text-align: left; }
-        .steps li { padding: 10px 14px; margin-bottom: 8px; border-radius: 8px; background: #f8f5f0; color: #9a8b80; }
-        .steps li.done { background: #e8f5e9; color: #256029; font-weight: bold; }
-        .steps li.current { background: #fff7e6; color: #8b4513; font-weight: bold; border-left: 4px solid #d97706; }
-        .note { font-size: 13px; color: #746258; }
-        a { color: #8b4513; }
-        footer { text-align: center; padding: 24px; color: #746258; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fff5e9;
+            color: #493024;
+        }
+
+        header {
+            background: #8b4513;
+            color: white;
+            padding: 24px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        header a {
+            background: white;
+            color: #8b4513;
+            padding: 10px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        main {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 0 24px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #8b4513;
+        }
+
+        .box {
+            background: white;
+            padding: 32px 24px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+
+        .summary {
+            background: #f8f5f0;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .summary p {
+            margin: 6px 0;
+        }
+
+        .partner {
+            display: inline-block;
+            margin: 8px 0 4px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: #fff7e6;
+            border: 1px solid #d97706;
+            font-weight: bold;
+        }
+
+        .receipt {
+            background: #f0f7ed;
+            border: 1px solid #b7d5ad;
+            padding: 18px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .receipt h3 {
+            color: #256029;
+            margin-top: 0;
+        }
+
+        .receipt p {
+            margin: 7px 0;
+        }
+
+        .receipt-note {
+            font-size: 13px;
+            color: #526b4d;
+            margin-top: 12px;
+        }
+
+        .steps {
+            list-style: none;
+            padding: 0;
+            margin: 24px 0;
+            text-align: left;
+        }
+
+        .steps li {
+            padding: 10px 14px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            background: #f8f5f0;
+            color: #9a8b80;
+        }
+
+        .steps li.done {
+            background: #e8f5e9;
+            color: #256029;
+            font-weight: bold;
+        }
+
+        .steps li.current {
+            background: #fff7e6;
+            color: #8b4513;
+            font-weight: bold;
+            border-left: 4px solid #d97706;
+        }
+
+        .note {
+            font-size: 13px;
+            color: #746258;
+        }
+
+        a {
+            color: #8b4513;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            color: #746258;
+        }
     </style>
 </head>
+
 <body>
+
     <header>
         <h1>🍪 CookieGram</h1>
         <a th:href="@{/}">Home</a>
@@ -33,7 +155,6 @@
     <main>
         <div class="box">
 
-            <!-- Shows the name; falls back to a general message if the page is refreshed -->
             <h2 th:if="${name}" th:text="'Thank you, ' + ${name} + '!'">Thank you!</h2>
             <h2 th:unless="${name}">Thank you!</h2>
 
@@ -41,17 +162,84 @@
 
             <span class="partner">🚗 DoorDash Drive</span>
 
-            <!-- Order and delivery details (only shown right after the order is placed) -->
+            <!-- Order and delivery details -->
             <div class="summary" th:if="${orderItems}">
-                <p><strong>Tracking number:</strong> <span th:text="${trackingNumber}">DD-0000</span></p>
-                <p><strong>Delivery date:</strong> <span th:text="${deliveryDate}">Friday, December 4</span></p>
-                <p><strong>Delivering to:</strong> <span th:text="${address}">Address</span></p>
-                <p><strong>Items:</strong> <span th:text="${orderItems}">items</span></p>
-                <p><strong>Total:</strong>
-                   <span th:text="'$' + ${#numbers.formatDecimal(orderTotal, 1, 2)}">$0.00</span></p>
+                <p>
+                    <strong>Tracking number:</strong>
+                    <span th:text="${trackingNumber}">DD-0000</span>
+                </p>
+
+                <p>
+                    <strong>Delivery date:</strong>
+                    <span th:text="${deliveryDate}">Friday, December 4</span>
+                </p>
+
+                <p>
+                    <strong>Delivering to:</strong>
+                    <span th:text="${address}">Address</span>
+                </p>
+
+                <p>
+                    <strong>Items:</strong>
+                    <span th:text="${orderItems}">Items</span>
+                </p>
+
+                <p>
+                    <strong>Total:</strong>
+                    <span th:text="'$' + ${#numbers.formatDecimal(orderTotal, 1, 2)}">$0.00</span>
+                </p>
             </div>
 
-            <!-- Delivery progress (static for now) -->
+            <!-- Simulated email receipt -->
+            <div class="receipt" th:if="${receiptGenerated}">
+                <h3>✉️ Email Receipt Generated</h3>
+
+                <p>
+                    <strong>Receipt number:</strong>
+                    <span th:text="${orderNumber}">CG-0000</span>
+                </p>
+
+                <p>
+                    <strong>Recipient:</strong>
+                    <span th:text="${receiptEmail}">customer@example.com</span>
+                </p>
+
+                <p>
+                    <strong>Customer:</strong>
+                    <span th:text="${name}">Customer Name</span>
+                </p>
+
+                <p>
+                    <strong>Order items:</strong>
+                    <span th:text="${orderItems}">Items</span>
+                </p>
+
+                <p>
+                    <strong>Order total:</strong>
+                    <span th:text="'$' + ${#numbers.formatDecimal(orderTotal, 1, 2)}">$0.00</span>
+                </p>
+
+                <p>
+                    <strong>Fulfillment:</strong> Delivery
+                </p>
+
+                <p>
+                    <strong>Delivery date:</strong>
+                    <span th:text="${deliveryDate}">Delivery date</span>
+                </p>
+
+                <p th:if="${specialInstructions}">
+                    <strong>Special instructions:</strong>
+                    <span th:text="${specialInstructions}">None</span>
+                </p>
+
+                <p class="receipt-note">
+                    Demo feature: This receipt is displayed as an email receipt preview.
+                    No actual email has been sent.
+                </p>
+            </div>
+
+            <!-- Delivery progress -->
             <ul class="steps">
                 <li class="done">✔ Order received</li>
                 <li class="current">⏳ Scheduled for delivery</li>
@@ -63,12 +251,18 @@
                 Demo page: CookieGram is not connected to a real delivery service yet.
             </p>
 
-            <p><a th:href="@{/products}">Order more cookies</a></p>
+            <p>
+                <a th:href="@{/products}">Order more cookies</a>
+            </p>
+
         </div>
     </main>
 
     <footer>
         &copy; 2026 CookieGram
     </footer>
+
 </body>
 </html>
+
+

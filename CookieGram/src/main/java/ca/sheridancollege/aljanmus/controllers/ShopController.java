@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,49 +23,42 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-/*
- * Products, cart and checkout (for customers and guests).
- */
 @Controller
 public class ShopController {
 
     private static final String EMAIL_PATTERN =
             "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
 
-    // The visitor's cart (one per session)
     private final Cart cart;
-
-    /*
-     * Stores all placed orders (customers and guests).
-     * This list resets when the application restarts.
-     */
     private final List<Map<String, Object>> orders =
             new CopyOnWriteArrayList<>();
 
     private final ProductCatalog productCatalog;
-
-    // Checks which delivery dates the bakery can deliver on
     private final DeliveryDateService deliveryDateService;
+    private final EmailReceiptService emailReceiptService;
 
     public ShopController(
             Cart cart,
             ProductCatalog productCatalog,
-            DeliveryDateService deliveryDateService) {
+            DeliveryDateService deliveryDateService,
+            EmailReceiptService emailReceiptService) {
 
         this.cart = cart;
         this.productCatalog = productCatalog;
         this.deliveryDateService = deliveryDateService;
+        this.emailReceiptService = emailReceiptService;
     }
 
-    // Product list page (open to everyone)
+    // Displays products grouped by category.
     @GetMapping("/products")
     public String products(Model model) {
 
-        Map<String, List<Product>> productsByCategory = productCatalog.getProducts().stream()
+        Map<String, List<Product>> productsByCategory =
+                productCatalog.getProducts().stream()
                 .collect(Collectors.groupingBy(
-                    Product::getCategory,
-                    LinkedHashMap::new,
-                    Collectors.toList()
+                        Product::getCategory,
+                        LinkedHashMap::new,
+                        Collectors.toList()
                 ));
 
         model.addAttribute("productsByCategory", productsByCategory);
@@ -73,7 +67,7 @@ public class ShopController {
         return "products";
     }
 
-    // Add a product to the cart
+    // Adds a product to the shopping cart.
     @PostMapping("/cart/add")
     public String addToCart(
             @RequestParam String productId,
@@ -83,47 +77,42 @@ public class ShopController {
         Product product = findProduct(productId);
 
         if (product == null || quantity < 1 || quantity > 20) {
-
             redirectAttributes.addFlashAttribute(
-                "error",
-                "Please choose a valid cookie and a quantity between 1 and 20."
+                    "error",
+                    "Please choose a valid cookie and a quantity between 1 and 20."
             );
-
             return "redirect:/products";
         }
 
         cart.add(productId, quantity);
 
         redirectAttributes.addFlashAttribute(
-            "success",
-            quantity + " × " + product.getName() + " added to your cart."
+                "success",
+                quantity + " × " + product.getName() + " added to your cart."
         );
 
         return "redirect:/products";
     }
 
-    // Cart page (open to everyone)
+    // Displays the shopping cart.
     @GetMapping("/cart")
     public String viewCart(Model model, HttpServletRequest request) {
 
         addCartDetails(model);
-
-        model.addAttribute(
-                "isCustomer", request.isUserInRole("CUSTOMER"));
+        model.addAttribute("isCustomer", request.isUserInRole("CUSTOMER"));
 
         return "cart";
     }
 
-    // Remove a product from the cart
+    // Removes an item from the cart.
     @PostMapping("/cart/remove")
     public String removeFromCart(@RequestParam String productId) {
 
         cart.remove(productId);
-
         return "redirect:/cart";
     }
 
-    // Update the quantity of an existing item
+    // Changes the quantity of an item in the cart.
     @PostMapping("/cart/update")
     public String updateCartQuantity(
             @RequestParam String productId,
@@ -140,11 +129,9 @@ public class ShopController {
         }
 
         if (quantity < 1 || quantity > 50) {
-
             redirectAttributes.addFlashAttribute(
                     "error",
-                    "Please enter a valid quantity between 1 and 50."
-            );
+                    "Please enter a valid quantity between 1 and 50.");
 
             return "redirect:/cart";
         }
@@ -157,15 +144,7 @@ public class ShopController {
         return "redirect:/cart";
     }
 
-    /**
-     * Shows the checkout page for a logged-in customer, including the
-     * list of dates the bakery can deliver on.
-     *
-     * @param model              used to send the cart, total and available dates to the page
-     * @param principal          the logged-in customer
-     * @param redirectAttributes used to show an error if the cart is empty
-     * @return the payment template, or a redirect to the cart if it is empty
-     */
+    // Shows the checkout page for a logged-in customer.
     @GetMapping("/customer/payment")
     public String customerCheckout(
             Model model,
@@ -177,8 +156,8 @@ public class ShopController {
         }
 
         addCartDetails(model);
-
-        model.addAttribute("availableDates", deliveryDateService.getAvailableDates());
+        model.addAttribute(
+                "availableDates", deliveryDateService.getAvailableDates());
 
         String username = principal.getName();
 
@@ -188,24 +167,7 @@ public class ShopController {
         return "payment";
     }
 
-    /**
-     * Places an order for a logged-in customer.
-     * <p>
-     * If the customer chooses delivery, the order is sent to the
-     * third-party delivery page; otherwise the normal order
-     * confirmation page is shown.
-     *
-     * @param name                the customer's full name
-     * @param email               the customer's email address
-     * @param address             the delivery address
-     * @param specialInstructions optional notes for the bakery
-     * @param fulfillment         {@code "delivery"} or {@code "pickup"}
-     *                            (defaults to pickup if not sent)
-     * @param deliveryDate        the date chosen by the customer (yyyy-MM-dd)
-     * @param redirectAttributes  used to pass order details to the next page
-     * @return a redirect to the delivery page, the confirmation page,
-     *         or back to the form if there is an error
-     */
+    // Places an order for a logged-in customer.
     @PostMapping("/customer/payment")
     public String placeCustomerOrder(
             @RequestParam String name,
@@ -214,46 +176,32 @@ public class ShopController {
             @RequestParam(defaultValue = "") String specialInstructions,
             @RequestParam(defaultValue = "pickup") String fulfillment,
             @RequestParam(defaultValue = "") String deliveryDate,
+            Principal principal,
             RedirectAttributes redirectAttributes) {
 
         return placeOrder(
-            name, email, address, specialInstructions, fulfillment, deliveryDate,
-            "Customer",
-            "/customer/payment", "/customer/confirmation", "/customer/delivery",
-            redirectAttributes
+                name, email, address, specialInstructions,
+                fulfillment, deliveryDate,
+                "Customer",
+                principal.getName(),
+                "/customer/payment",
+                "/customer/confirmation",
+                "/customer/delivery",
+                redirectAttributes
         );
     }
 
-    // Order confirmation for customers
     @GetMapping("/customer/confirmation")
     public String customerConfirmation() {
         return "order-confirmation";
     }
 
-    /**
-     * Shows the delivery status page after a logged-in customer
-     * places a delivery order.
-     * <p>
-     * This is a placeholder page until CookieGram is connected to a
-     * real delivery service (such as DoorDash Drive or Uber Direct).
-     *
-     * @return the name of the delivery status template
-     */
     @GetMapping("/customer/delivery")
     public String customerDelivery() {
         return "delivery-status";
     }
 
-    /**
-     * Shows the guest checkout page, so visitors can buy cookies
-     * without creating an account. Includes the list of dates the
-     * bakery can deliver on.
-     *
-     * @param model              used to send the cart, total and available dates to the page
-     * @param redirectAttributes used to show an error if the cart is empty
-     * @return the guest checkout template, or a redirect to the cart
-     *         if the cart is empty
-     */
+    // Shows the guest checkout page.
     @GetMapping("/guest/checkout")
     public String guestCheckout(
             Model model,
@@ -264,30 +212,13 @@ public class ShopController {
         }
 
         addCartDetails(model);
-
-        model.addAttribute("availableDates", deliveryDateService.getAvailableDates());
+        model.addAttribute(
+                "availableDates", deliveryDateService.getAvailableDates());
 
         return "guest-checkout";
     }
 
-    /**
-     * Places an order for a guest (a visitor without an account).
-     * <p>
-     * If the guest chooses delivery, the order is sent to the
-     * third-party delivery page; otherwise the normal order
-     * confirmation page is shown.
-     *
-     * @param name                the guest's full name
-     * @param email               the guest's email address
-     * @param address             the delivery address
-     * @param specialInstructions optional notes for the bakery
-     * @param fulfillment         {@code "delivery"} or {@code "pickup"}
-     *                            (defaults to pickup if not sent)
-     * @param deliveryDate        the date chosen by the guest (yyyy-MM-dd)
-     * @param redirectAttributes  used to pass order details to the next page
-     * @return a redirect to the delivery page, the confirmation page,
-     *         or back to the form if there is an error
-     */
+    // Places an order for a guest.
     @PostMapping("/guest/checkout")
     public String placeGuestOrder(
             @RequestParam String name,
@@ -299,48 +230,88 @@ public class ShopController {
             RedirectAttributes redirectAttributes) {
 
         return placeOrder(
-            name, email, address, specialInstructions, fulfillment, deliveryDate,
-            "Guest",
-            "/guest/checkout", "/guest/confirmation", "/guest/delivery",
-            redirectAttributes
+                name, email, address, specialInstructions,
+                fulfillment, deliveryDate,
+                "Guest",
+                null,
+                "/guest/checkout",
+                "/guest/confirmation",
+                "/guest/delivery",
+                redirectAttributes
         );
     }
 
-    /**
-     * Shows the order confirmation page after a guest places a
-     * pickup order.
-     *
-     * @return the name of the order confirmation template
-     */
     @GetMapping("/guest/confirmation")
     public String guestConfirmation() {
         return "order-confirmation";
     }
 
-    /**
-     * Shows the delivery status page after a guest places a
-     * delivery order.
-     * <p>
-     * This is a placeholder page until CookieGram is connected to a
-     * real delivery service (such as DoorDash Drive or Uber Direct).
-     *
-     * @return the name of the delivery status template
-     */
     @GetMapping("/guest/delivery")
     public String guestDelivery() {
         return "delivery-status";
     }
 
-    // View all customer and guest orders (Baker dashboard)
+    // Displays orders with optional baker filters.
     @GetMapping("/employee/orders")
-    public String viewEmployeeOrders(Model model) {
+    public String viewEmployeeOrders(
+            @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "") String customer,
+            @RequestParam(defaultValue = "") String date,
+            Model model) {
 
-        model.addAttribute("orders", orders);
+        String selectedStatus = status.trim();
+        String selectedCustomer = customer.trim();
+        String selectedDate = date.trim();
+
+        List<Map<String, Object>> filteredOrders =
+                IntStream.range(0, orders.size())
+                .filter(i -> {
+                    Map<String, Object> order = orders.get(i);
+
+                    String orderStatus =
+                            String.valueOf(order.get("status"));
+
+                    String orderName =
+                            String.valueOf(order.get("name"));
+
+                    String orderDate =
+                            String.valueOf(order.get("orderDate"));
+
+                    boolean matchesStatus =
+                            selectedStatus.isEmpty()
+                            || selectedStatus.equalsIgnoreCase(orderStatus);
+
+                    boolean matchesCustomer =
+                            selectedCustomer.isEmpty()
+                            || orderName.toLowerCase(Locale.ROOT)
+                                    .contains(selectedCustomer.toLowerCase(Locale.ROOT));
+
+                    boolean matchesDate =
+                            selectedDate.isEmpty()
+                            || selectedDate.equals(orderDate);
+
+                    return matchesStatus && matchesCustomer && matchesDate;
+                })
+                .mapToObj(i -> {
+                    Map<String, Object> order =
+                            new LinkedHashMap<>(orders.get(i));
+
+                    // Keep the original index for order actions.
+                    order.put("orderIndex", i);
+
+                    return order;
+                })
+                .collect(Collectors.toList());
+
+        model.addAttribute("orders", filteredOrders);
+        model.addAttribute("selectedStatus", selectedStatus);
+        model.addAttribute("selectedCustomer", selectedCustomer);
+        model.addAttribute("selectedDate", selectedDate);
 
         return "employee-orders";
     }
 
-    // Update an order's status
+    // Updates an order's preparation status.
     @PostMapping("/employee/orders/status")
     public String updateOrderStatus(
             @RequestParam int orderIndex,
@@ -351,22 +322,32 @@ public class ShopController {
                 List.of("Pending", "Preparing", "Ready", "Completed");
 
         if (orderIndex < 0 || orderIndex >= orders.size()) {
-
             redirectAttributes.addFlashAttribute(
                     "error", "Order could not be found.");
 
             return "redirect:/employee/orders";
         }
 
-        if (!validStatuses.contains(status)) {
+        Map<String, Object> order = orders.get(orderIndex);
+        String currentStatus = (String) order.get("status");
 
+        if ("Cancelled".equals(currentStatus)
+                || "Completed".equals(currentStatus)) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", "This order can no longer be updated.");
+
+            return "redirect:/employee/orders";
+        }
+
+        if (!validStatuses.contains(status)) {
             redirectAttributes.addFlashAttribute(
                     "error", "Please select a valid order status.");
 
             return "redirect:/employee/orders";
         }
 
-        orders.get(orderIndex).put("status", status);
+        order.put("status", status);
 
         redirectAttributes.addFlashAttribute(
                 "success", "Order status updated successfully.");
@@ -374,28 +355,132 @@ public class ShopController {
         return "redirect:/employee/orders";
     }
 
+    // Allows the baker to cancel an order.
+    @PostMapping("/employee/orders/cancel")
+    public String cancelOrder(
+            @RequestParam int orderIndex,
+            RedirectAttributes redirectAttributes) {
+
+        if (orderIndex < 0 || orderIndex >= orders.size()) {
+            redirectAttributes.addFlashAttribute(
+                    "error", "Order could not be found.");
+
+            return "redirect:/employee/orders";
+        }
+
+        Map<String, Object> order = orders.get(orderIndex);
+        String currentStatus = (String) order.get("status");
+
+        if ("Completed".equals(currentStatus)
+                || "Cancelled".equals(currentStatus)) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", "This order cannot be cancelled.");
+
+            return "redirect:/employee/orders/details?orderIndex="
+                    + orderIndex;
+        }
+
+        order.put("status", "Cancelled");
+
+        redirectAttributes.addFlashAttribute(
+                "success", "Order cancelled successfully.");
+
+        return "redirect:/employee/orders/details?orderIndex="
+                + orderIndex;
+    }
+
+    // Displays orders belonging to the logged-in customer.
+    @GetMapping("/customer/orders")
+    public String viewCustomerOrders(
+            Principal principal,
+            Model model) {
+
+        List<Map<String, Object>> customerOrders = new ArrayList<>();
+
+        for (int i = 0; i < orders.size(); i++) {
+
+            Map<String, Object> order = orders.get(i);
+
+            if (principal.getName().equals(order.get("customerUsername"))) {
+
+                Map<String, Object> customerOrder =
+                        new LinkedHashMap<>(order);
+
+                customerOrder.put("orderIndex", i);
+                customerOrders.add(customerOrder);
+            }
+        }
+
+        model.addAttribute("orders", customerOrders);
+
+        return "customer-orders";
+    }
+
+    // Allows customers to cancel only their own orders.
+    @PostMapping("/customer/orders/cancel")
+    public String cancelCustomerOrder(
+            @RequestParam int orderIndex,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+
+        if (orderIndex < 0 || orderIndex >= orders.size()) {
+            redirectAttributes.addFlashAttribute(
+                    "error", "Order could not be found.");
+
+            return "redirect:/customer/orders";
+        }
+
+        Map<String, Object> order = orders.get(orderIndex);
+
+        if (!principal.getName().equals(order.get("customerUsername"))) {
+            redirectAttributes.addFlashAttribute(
+                    "error", "You are not allowed to cancel this order.");
+
+            return "redirect:/customer/orders";
+        }
+
+        String currentStatus = (String) order.get("status");
+
+        if ("Completed".equals(currentStatus)
+                || "Cancelled".equals(currentStatus)) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", "This order cannot be cancelled.");
+
+            return "redirect:/customer/orders";
+        }
+
+        order.put("status", "Cancelled");
+
+        redirectAttributes.addFlashAttribute(
+                "success", "Your order has been cancelled successfully.");
+
+        return "redirect:/customer/orders";
+    }
+
+    // Shows the details of one order to the baker.
+    @GetMapping("/employee/orders/details")
+    public String viewOrderDetails(
+            @RequestParam int orderIndex,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        if (orderIndex < 0 || orderIndex >= orders.size()) {
+            redirectAttributes.addFlashAttribute(
+                    "error", "Order could not be found.");
+
+            return "redirect:/employee/orders";
+        }
+
+        model.addAttribute("order", orders.get(orderIndex));
+        model.addAttribute("orderIndex", orderIndex);
+
+        return "order-details";
+    }
+
     /**
-     * Shared order logic for customers and guests.
-     * <p>
-     * Checks the form and the chosen delivery date, saves the order,
-     * and empties the cart. Delivery orders get a tracking number and
-     * are sent to the delivery page; pickup orders go to the
-     * confirmation page.
-     *
-     * @param name                the customer's full name
-     * @param email               the customer's email address
-     * @param address             the delivery address
-     * @param specialInstructions optional notes for the bakery
-     * @param fulfillment         {@code "delivery"} or {@code "pickup"}
-     * @param deliveryDate        the date chosen by the customer (yyyy-MM-dd)
-     * @param orderType           {@code "Customer"} or {@code "Guest"}
-     * @param formUrl             where to go back to if the form has errors
-     * @param confirmationUrl     where to go after a pickup order
-     * @param deliveryUrl         where to go after a delivery order
-     * @param redirectAttributes  used to pass messages and order details
-     *                            to the next page
-     * @return a redirect to the delivery page, the confirmation page,
-     *         the form (if there is an error), or the cart (if it is empty)
+     * Shared checkout logic for customer and guest orders.
      */
     private String placeOrder(
             String name,
@@ -405,12 +490,12 @@ public class ShopController {
             String fulfillment,
             String deliveryDate,
             String orderType,
+            String customerUsername,
             String formUrl,
             String confirmationUrl,
             String deliveryUrl,
             RedirectAttributes redirectAttributes) {
 
-        // The cart may be empty if the form was submitted twice
         if (cart.isEmpty()) {
             return emptyCartRedirect(redirectAttributes);
         }
@@ -420,38 +505,32 @@ public class ShopController {
         address = address.trim();
         specialInstructions = specialInstructions.trim();
 
-        // Only "delivery" counts as delivery; anything else is pickup
-        boolean isDelivery = "delivery".equals(fulfillment);
+        boolean isDelivery = "delivery".equalsIgnoreCase(fulfillment);
 
-        // Check required fields and email format
         if (name.isBlank()
                 || email.isBlank()
                 || address.isBlank()
                 || !email.matches(EMAIL_PATTERN)) {
 
             redirectAttributes.addFlashAttribute(
-                "error",
-                "Please enter your name, a valid email and your address."
-            );
+                    "error",
+                    "Please enter your name, a valid email and your address.");
 
             return "redirect:" + formUrl;
         }
 
-        // Check field lengths
         if (name.length() > 100
                 || email.length() > 150
                 || address.length() > 300
                 || specialInstructions.length() > 500) {
 
             redirectAttributes.addFlashAttribute(
-                "error",
-                "One of the fields is too long. Please check your information."
-            );
+                    "error",
+                    "One of the fields is too long. Please check your information.");
 
             return "redirect:" + formUrl;
         }
 
-        // Check the delivery date against the bakery's rules
         LocalDate chosenDate;
 
         try {
@@ -463,28 +542,27 @@ public class ShopController {
         String dateError = deliveryDateService.checkDate(chosenDate);
 
         if (dateError != null) {
-
             redirectAttributes.addFlashAttribute("error", dateError);
-
             return "redirect:" + formUrl;
         }
 
-        // Example: "Friday, December 4"
         String dateLabel = deliveryDateService.format(chosenDate);
 
         List<CartItem> items = getCartItems();
-
         BigDecimal total = getTotal(items);
 
-        // Example: "2 × Chocolate Chip, 1 × Sugar Cookie"
         String itemSummary = items.stream()
                 .map(item -> item.getQuantity() + " × "
                         + item.getProduct().getName())
                 .collect(Collectors.joining(", "));
 
-        // Save the order with an initial status and special instructions
+        // Create the order and generate a demo receipt number.
+        String orderNumber = emailReceiptService.generateReceiptNumber();
+
         Map<String, Object> order = new LinkedHashMap<>();
 
+        order.put("orderNumber", orderNumber);
+        order.put("orderDate", LocalDate.now().toString());
         order.put("type", orderType);
         order.put("name", name);
         order.put("email", email);
@@ -496,31 +574,41 @@ public class ShopController {
         order.put("fulfillment", isDelivery ? "Delivery" : "Pickup");
         order.put("deliveryDate", dateLabel);
 
-        // Delivery orders get a tracking number (placeholder for now)
+        if (customerUsername != null) {
+            order.put("customerUsername", customerUsername);
+        }
+
         String trackingNumber = null;
 
         if (isDelivery) {
-
             trackingNumber = "DD-"
-                + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+                    + UUID.randomUUID().toString()
+                            .substring(0, 8)
+                            .toUpperCase(Locale.ROOT);
 
             order.put("trackingNumber", trackingNumber);
         }
 
         orders.add(order);
-
         cart.clear();
 
+        // Values displayed on the confirmation or delivery page.
         redirectAttributes.addFlashAttribute("name", name);
         redirectAttributes.addFlashAttribute("orderItems", itemSummary);
         redirectAttributes.addFlashAttribute("orderTotal", total);
         redirectAttributes.addFlashAttribute("deliveryDate", dateLabel);
+        redirectAttributes.addFlashAttribute("specialInstructions",
+                specialInstructions);
 
-        // Delivery orders go to the delivery page
+        // Simulated email receipt information.
+        redirectAttributes.addFlashAttribute("receiptGenerated", true);
+        redirectAttributes.addFlashAttribute("receiptEmail", email);
+        redirectAttributes.addFlashAttribute("orderNumber", orderNumber);
+
         if (isDelivery) {
-
             redirectAttributes.addFlashAttribute("address", address);
-            redirectAttributes.addFlashAttribute("trackingNumber", trackingNumber);
+            redirectAttributes.addFlashAttribute(
+                    "trackingNumber", trackingNumber);
 
             return "redirect:" + deliveryUrl;
         }
@@ -532,14 +620,13 @@ public class ShopController {
             RedirectAttributes redirectAttributes) {
 
         redirectAttributes.addFlashAttribute(
-            "error",
-            "Your cart is empty. Please add some cookies first."
-        );
+                "error",
+                "Your cart is empty. Please add some cookies first.");
 
         return "redirect:/cart";
     }
 
-    // Adds the cart lines, total and count to the page
+    // Adds cart information to a page.
     private void addCartDetails(Model model) {
 
         List<CartItem> items = getCartItems();
@@ -549,7 +636,7 @@ public class ShopController {
         model.addAttribute("cartCount", cart.getCount());
     }
 
-    // Turns the cart into cart lines with products
+    // Converts cart products into cart item objects.
     private List<CartItem> getCartItems() {
 
         List<CartItem> items = new ArrayList<>();
@@ -580,26 +667,6 @@ public class ShopController {
                 .findFirst()
                 .orElse(null);
     }
-
-
-    // View the details of one customer order
-    @GetMapping("/employee/orders/details")
-    public String viewOrderDetails(
-            @RequestParam int orderIndex,
-            Model model,
-            RedirectAttributes redirectAttributes) {
-
-        if (orderIndex < 0 || orderIndex >= orders.size()) {
-
-            redirectAttributes.addFlashAttribute(
-                    "error", "Order could not be found.");
-
-            return "redirect:/employee/orders";
-        }
-
-        model.addAttribute("order", orders.get(orderIndex));
-
-        return "order-details";
-    }
-
 }
+
+

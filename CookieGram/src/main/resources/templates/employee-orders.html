@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>CookieGram | Baker Orders</title>
 
     <style>
@@ -65,10 +64,83 @@
             overflow-x: auto;
         }
 
+        .filter-container {
+            background: #fffaf5;
+            border: 1px solid #eadfd5;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 22px;
+        }
+
+        .filter-container h3 {
+            color: #8b4513;
+            margin-top: 0;
+        }
+
+        .filter-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: end;
+            gap: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .filter-group label {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 10px;
+            border: 1px solid #d8bda8;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            color: #493024;
+        }
+
+        .filter-button,
+        .clear-button {
+            display: inline-block;
+            padding: 11px 18px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .filter-button {
+            background: #8b4513;
+            color: white;
+        }
+
+        .filter-button:hover {
+            background: #69330d;
+        }
+
+        .clear-button {
+            background: #eee4da;
+            color: #493024;
+        }
+
+        .clear-button:hover {
+            background: #dfd0c2;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 1400px;
+            min-width: 1500px;
         }
 
         th, td {
@@ -99,8 +171,6 @@
             border-radius: 6px;
             font-size: 13px;
         }
-
-        /* Delivery or pickup badge */
 
         .fulfillment {
             display: inline-block;
@@ -139,13 +209,17 @@
             font-size: 14px;
         }
 
+        .status-select:disabled {
+            background: #eeeeee;
+            cursor: not-allowed;
+        }
+
         .update-button,
-        .details-button {
+        .details-button,
+        .cancel-button {
             display: inline-block;
             margin-top: 8px;
             padding: 9px 13px;
-            background: #8b4513;
-            color: white;
             border: none;
             border-radius: 6px;
             cursor: pointer;
@@ -154,9 +228,29 @@
             text-decoration: none;
         }
 
+        .update-button,
+        .details-button {
+            background: #8b4513;
+            color: white;
+        }
+
         .update-button:hover,
         .details-button:hover {
             background: #69330d;
+        }
+
+        .cancel-button {
+            background: #a12b20;
+            color: white;
+        }
+
+        .cancel-button:hover {
+            background: #7f1d16;
+        }
+
+        .update-button:disabled {
+            background: #999999;
+            cursor: not-allowed;
         }
 
         .success-message {
@@ -196,34 +290,27 @@
 <body>
 
     <header>
-
         <h1>🍪 CookieGram — Baker Portal</h1>
-
         <a th:href="@{/employee}" class="back-link">
             Back to Dashboard
         </a>
-
     </header>
 
     <main>
 
         <section class="intro">
-
             <h2>Customer Orders</h2>
-
             <p>
-                View customer orders and update their preparation status.
+                View customer orders, filter orders, update preparation status,
+                and cancel orders when necessary.
             </p>
-
         </section>
 
-        <!-- Success message -->
         <div th:if="${success}"
              class="success-message"
              th:text="${success}">
         </div>
 
-        <!-- Error message -->
         <div th:if="${error}"
              class="error-message"
              th:text="${error}">
@@ -231,17 +318,87 @@
 
         <section class="orders-container">
 
-            <!-- Message when there are no orders -->
+            <!-- Order filters -->
+            <div class="filter-container">
+
+                <h3>Filter Orders</h3>
+
+                <form th:action="@{/employee/orders}"
+                      method="get"
+                      class="filter-form">
+
+                    <div class="filter-group">
+                        <label for="status">Order Status</label>
+
+                        <select id="status" name="status">
+                            <option value="">All Statuses</option>
+
+                            <option value="Pending"
+                                    th:selected="${selectedStatus == 'Pending'}">
+                                Pending
+                            </option>
+
+                            <option value="Preparing"
+                                    th:selected="${selectedStatus == 'Preparing'}">
+                                Preparing
+                            </option>
+
+                            <option value="Ready"
+                                    th:selected="${selectedStatus == 'Ready'}">
+                                Ready
+                            </option>
+
+                            <option value="Completed"
+                                    th:selected="${selectedStatus == 'Completed'}">
+                                Completed
+                            </option>
+
+                            <option value="Cancelled"
+                                    th:selected="${selectedStatus == 'Cancelled'}">
+                                Cancelled
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="customer">Customer Name</label>
+
+                        <input type="text"
+                               id="customer"
+                               name="customer"
+                               placeholder="Enter customer name"
+                               th:value="${selectedCustomer}">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="date">Order Date</label>
+
+                        <input type="date"
+                               id="date"
+                               name="date"
+                               th:value="${selectedDate}">
+                    </div>
+
+                    <button type="submit" class="filter-button">
+                        Apply Filters
+                    </button>
+
+                    <a th:href="@{/employee/orders}" class="clear-button">
+                        Clear Filters
+                    </a>
+
+                </form>
+            </div>
+
+            <!-- No orders message -->
             <div th:if="${#lists.isEmpty(orders)}"
                  class="empty-message">
 
-                <h3>No orders yet</h3>
-
-                <p>New customer orders will appear here.</p>
-
+                <h3>No matching orders found</h3>
+                <p>Try changing or clearing your filters.</p>
             </div>
 
-            <!-- Customer orders table -->
+            <!-- Orders table -->
             <table th:unless="${#lists.isEmpty(orders)}">
 
                 <thead>
@@ -256,19 +413,18 @@
                         <th>Total</th>
                         <th>Order Status</th>
                         <th>Order Details</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
 
-                    <tr th:each="order, iterStat : ${orders}">
+                    <tr th:each="order : ${orders}">
 
-                        <td th:text="${order.name}">
-                            Customer Name
-                        </td>
+                        <td th:text="${order.name}">Customer Name</td>
 
                         <td th:text="${order.email}">
-                            email@example.com
+                            customer@example.com
                         </td>
 
                         <td>
@@ -278,7 +434,7 @@
                             </span>
                         </td>
 
-                        <!-- Delivery or pickup (with tracking number for delivery) -->
+                        <!-- Delivery or pickup -->
                         <td>
 
                             <span th:if="${order.fulfillment == 'Delivery'}"
@@ -299,13 +455,12 @@
 
                         </td>
 
-                        <!-- Delivery or pickup date -->
                         <td th:text="${order.deliveryDate}">
-                            Friday, December 4
+                            Order Date
                         </td>
 
                         <td th:text="${order.items}">
-                            2 × Chocolate Chip
+                            Cookies Ordered
                         </td>
 
                         <td th:text="${order.address}">
@@ -324,10 +479,11 @@
 
                                 <input type="hidden"
                                        name="orderIndex"
-                                       th:value="${iterStat.index}">
+                                       th:value="${order.orderIndex}">
 
                                 <select name="status"
-                                        class="status-select">
+                                        class="status-select"
+                                        th:disabled="${order.status == 'Completed' or order.status == 'Cancelled'}">
 
                                     <option value="Pending"
                                             th:selected="${order.status == 'Pending'}">
@@ -349,12 +505,19 @@
                                         Completed
                                     </option>
 
+                                    <option value="Cancelled"
+                                            th:selected="${order.status == 'Cancelled'}"
+                                            disabled>
+                                        Cancelled
+                                    </option>
+
                                 </select>
 
                                 <br>
 
                                 <button type="submit"
-                                        class="update-button">
+                                        class="update-button"
+                                        th:disabled="${order.status == 'Completed' or order.status == 'Cancelled'}">
                                     Update Status
                                 </button>
 
@@ -362,13 +525,42 @@
 
                         </td>
 
-                        <!-- View individual order details -->
+                        <!-- View order details -->
                         <td>
 
-                            <a th:href="@{/employee/orders/details(orderIndex=${iterStat.index})}"
+                            <a th:href="@{/employee/orders/details(orderIndex=${order.orderIndex})}"
                                class="details-button">
                                 View Details
                             </a>
+
+                        </td>
+
+                        <!-- Baker cancellation -->
+                        <td>
+
+                            <form th:if="${order.status != 'Completed' and order.status != 'Cancelled'}"
+                                  th:action="@{/employee/orders/cancel}"
+                                  method="post"
+                                  onsubmit="return confirm('Are you sure you want to cancel this order?');">
+
+                                <input type="hidden"
+                                       name="orderIndex"
+                                       th:value="${order.orderIndex}">
+
+                                <button type="submit"
+                                        class="cancel-button">
+                                    Cancel Order
+                                </button>
+
+                            </form>
+
+                            <span th:if="${order.status == 'Cancelled'}">
+                                Order Cancelled
+                            </span>
+
+                            <span th:if="${order.status == 'Completed'}">
+                                Order Completed
+                            </span>
 
                         </td>
 
@@ -388,3 +580,4 @@
 
 </body>
 </html>
+
